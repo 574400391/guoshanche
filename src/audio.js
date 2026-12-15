@@ -1,3 +1,4 @@
+let windFilter
 let ctx,
   music,
   wind,
@@ -66,6 +67,7 @@ export function enable(settings) {
       filter = ctx.createBiquadFilter()
     s.buffer = noise
     s.loop = true
+    windFilter = filter
     filter.frequency.value = 740
     s.connect(filter).connect(wind)
     s.start()
@@ -75,9 +77,18 @@ export function enable(settings) {
   ctx.resume()
   music.gain.setTargetAtTime(settings.volume / 100, ctx.currentTime, 0.04)
 }
-export function motion(speed, vol, dt = 0) {
+export function motion(speed, vol, dt = 0, boost = 0, spray = 0, lift = 0) {
   if (!ctx) return
-  wind.gain.setTargetAtTime((vol * speed) / 8900, ctx.currentTime, 0.1)
+  wind.gain.setTargetAtTime(
+    (vol * speed * (1 + boost * 0.48 + spray * 0.62 - lift * 0.29)) / 10100,
+    ctx.currentTime,
+    0.1,
+  )
+  windFilter?.frequency.setTargetAtTime(
+    590 + speed * 7 + boost * 620 + spray * 2600,
+    ctx.currentTime,
+    0.06,
+  )
   clack.gain.setTargetAtTime(speed ? vol / 100 : 0, ctx.currentTime, 0.04)
   engine += speed * dt
   if (engine > 2.6) {

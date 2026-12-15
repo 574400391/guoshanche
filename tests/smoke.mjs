@@ -29,7 +29,7 @@ try {
   await click('#next')
   await page.keyboard.press('ArrowRight')
   assert.equal(await text('h1'), '霓虹之城')
-  await click('#next')
+  await click('.card:first-child')
   await click('#build')
   const nodes = await count()
   await click('#add')
@@ -50,10 +50,12 @@ try {
   assert.notEqual(changed, 'translate(-110,62)')
   await page.locator('#altitude').focus()
   await page.keyboard.press('End')
+  await page.selectOption('#trick', 'roll')
   await click('#save')
   await page.reload({ waitUntil: 'networkidle' })
   await click('#build')
   assert.equal(await node.getAttribute('transform'), changed)
+  assert.equal(await page.inputValue('#trick'), 'roll')
   assert.equal(await text('#alt'), '100 m')
   await click('#test')
   await page.waitForSelector('#game canvas')
@@ -68,7 +70,7 @@ try {
   assert.equal(await text('#alt'), '100 m')
   await click('#back')
   await page.setViewportSize({ width: 390, height: 844 })
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.locator('.card').nth(i).click()
     await click('#start')
     await page.waitForFunction(

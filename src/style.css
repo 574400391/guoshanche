@@ -702,3 +702,94 @@ input[type='checkbox'] {
     width: 35vw;
   }
 }
+#cards {
+  overflow-x: auto;
+  padding: 7px 4px;
+  scrollbar-width: none;
+  gap: 1vw;
+  margin-left: -4px;
+  scroll-snap-type: x proximity;
+  max-width: 100%;
+}
+.card {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+}
+.card small {
+  position: absolute;
+  top: 8%;
+  left: 5%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ff3766;
+  color: white;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+}
+#nav {
+  margin-left: 14px;
+}
+#effect {
+  position: absolute;
+  bottom: 6%;
+  right: 4%;
+  color: var(--ink);
+  background: var(--yellow);
+  padding: 0.58em 1.2em;
+  font-weight: 900;
+  transform: skew(-10deg);
+  font-size: clamp(14px, 1.6vw, 24px);
+  border-radius: 9px;
+  text-shadow: none;
+}
+#trickRow {
+  grid-column: 1/3;
+}
+#trick {
+  max-width: 75%;
+}
+@media (min-width: 1100px) {
+  #cards {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .card {
+    width: calc((100% - 6vw) / 7);
+    border-radius: 12px;
+  }
+  .card span {
+    font-size: clamp(14px, 1.08vw, 21px);
+    padding: 0.54em 0.7em;
+  }
+  .card small {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .card svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 1099px) {
+  #cards {
+    gap: 12px;
+  }
+  .card {
+    width: clamp(122px, 19vw, 200px);
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .card {
+    width: 31vw;
+  }
+  #effect {
+    bottom: 16%;
+  }
+  .eyebrow {
+    font-size: 12px;
+  }
+  .info {
+    text-shadow: 0 1px 5px #002557;
+  }
+}

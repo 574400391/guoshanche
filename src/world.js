@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { decorate } from './parks'
 import { tracks } from './tracks'
 
 const V = (...a) => new T.Vector3(...a)
@@ -8,6 +9,10 @@ const palettes = [
   [0x1265db, 0x65cdff, 0xfff8db, 0x039acb, 0x42ecd9, 0x99dfff],
   [0x641566, 0xff7260, 0xffca65, 0x813760, 0xffb463, 0xffa075],
   [0x040633, 0x272493, 0xff67be, 0x07145b, 0x5344cf, 0x7950ce],
+  [0x0860ad, 0x2ed6ec, 0xfff8bd, 0x047b98, 0x16e4bf, 0x91dfcb],
+  [0x0731a2, 0x5268ed, 0xffb785, 0x06378b, 0x578dff, 0xaf8add],
+  [0x363ae9, 0x5edbff, 0xffebef, 0x218fdb, 0x55faff, 0xefaadd],
+  [0x15084c, 0x7a36aa, 0xff785b, 0x220c65, 0xbc50de, 0xd85bb0],
 ]
 
 function atmosphere(scene, index) {
@@ -52,8 +57,8 @@ function atmosphere(scene, index) {
       col=mix(col,top,smoothstep(.1,.72,y));
       vec2 q=d.xz/(y+.05)*2.8;
       float n=noise(q)*.53+noise(q*2.3)*.27+noise(q*5.3)*.13+noise(q*12.)*.07;
-      col=mix(col,mix(mid,low*1.5,smoothstep(.5,.7,n)),smoothstep(.51,.61,n)*smoothstep(.0,.14,y)*${index === 2 ? '.16' : '.87'});
-      ${index === 2 ? 'col+=smoothstep(.996,1.,hash(floor(q*80.)))*smoothstep(.01,.3,y);' : ''}
+      col=mix(col,mix(mid,low*1.5,smoothstep(.5,.7,n)),smoothstep(.51,.61,n)*smoothstep(.0,.14,y)*${[2, 6].includes(index) ? '.16' : '.87'});
+      ${[2, 6].includes(index) ? 'col+=smoothstep(.996,1.,hash(floor(q*80.)))*smoothstep(.01,.3,y);' : ''}
       float s=distance(d,normalize(vec3(.58,.31,-1.)));
       col+=low*(.05/(s+.014)+smoothstep(.944,.949,1.-s)*4.);
       gl_FragColor=vec4(col,1.);
@@ -89,7 +94,7 @@ function atmosphere(scene, index) {
 export function createWorld(renderer, index, route, settings) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(74, 1, 0.05, 1600)
-  const night = index === 2,
+  const night = [2, 4].includes(index),
     desert = index === 1
   const clock = atmosphere(scene, index)
   let seed = 7653
@@ -113,6 +118,7 @@ export function createWorld(renderer, index, route, settings) {
   )
   const shapes = {
     box: new T.BoxGeometry(),
+    gem: new T.OctahedronGeometry(0.5),
     bar: new T.CylinderGeometry(0.5, 0.5, 1, 10),
     cone: new T.CylinderGeometry(0.03, 0.5, 1, 9),
     rock: new T.DodecahedronGeometry(0.5),
@@ -166,6 +172,19 @@ export function createWorld(renderer, index, route, settings) {
       const a = offset(f, side * 0.93, 0),
         b = offset(g, side * 0.93, 0)
       bar(a, b, 0.2, color, night)
+      if (f.boost > 0.02 && i % 4 === 0) {
+        const a = offset(f, side * 0.7, -0.06)
+        bar(
+          a,
+          a
+            .clone()
+            .addScaledVector(f.dir, 0.91)
+            .addScaledVector(f.right, -side * 0.55),
+          0.15,
+          0x50fffe,
+          true,
+        )
+      }
       bar(
         offset(f, side * 0.93, 0.087),
         offset(g, side * 0.93, 0.087),
@@ -193,7 +212,15 @@ export function createWorld(renderer, index, route, settings) {
       )
       put('box', color, offset(f, 0, -0.35), 0.44, 0.34, 0.25, basis(f))
     }
-    if (i % 24 === 0) {
+    if (f.boost > 0.1 && i % 16 === 0) {
+      for (const side of [-1, 1]) {
+        const base = offset(f, side * 3, -0.4)
+        const end = offset(f, side * 3.5, 4)
+        bar(base, end, 0.29, 0x45fffe, true)
+        bar(end, offset(f, side * 2.3, 5), 0.29, 0xfff987, true)
+      }
+    }
+    if (i % 24 === 0 && f.up.y > 0.55 && f.p.y > 2) {
       const foot = offset(f, 0, -0.6)
       if (
         !frames.some(
@@ -309,7 +336,16 @@ export function createWorld(renderer, index, route, settings) {
     const x = rand() * 520 - 260,
       z = rand() * 450 - 225,
       r = 11 + rand() * 28
-    if (Math.hypot(x, z) < 32) continue
+    if (Math.hypot(x, z) < 32 || !clear(x, z, r + 3, 1.6)) continue
+    if (index === 3 && x < -70 && z < 0) continue
+    if (
+      index === 4 &&
+      (Math.hypot(x + 118, z + 203) < 80 ||
+        Math.hypot(x - 104, z - 59) < 55 ||
+        (x < -96 && x > -187 && z < 100))
+    )
+      continue
+    if (index === 6 && x < -115 && z < 65) continue
     put(
       'bar',
       night ? 0x252566 : desert ? 0xe07e43 : 0xffdd90,
@@ -328,7 +364,16 @@ export function createWorld(renderer, index, route, settings) {
     )
     const h = 10 + rand() * (night ? 100 : 60)
     if (clear(x, z, r * 0.67, h)) {
-      if (night) tower(x, z, r * 0.78, h)
+      if (index === 3 || index === 5 || index === 6) {
+        put(
+          'rock',
+          index === 6 ? 0x9138bc : 0x2ca575,
+          V(x, 1, z),
+          r * 0.95,
+          r * 0.4,
+          r * 0.96,
+        )
+      } else if (night) tower(x, z, r * 0.78, h)
       else if (desert) mesa(x, z, r * 1.19, h)
       else if (k % 3 === 0) tower(x, z, r * 0.55, h * 0.58)
       else {
@@ -345,7 +390,8 @@ export function createWorld(renderer, index, route, settings) {
       if (clear(px, pz, 3, 11)) tree(px, pz, 4 + rand() * 7)
     }
   }
-  if (!desert) {
+  decorate(index, { V, put, bar, clear, rand, pick, frames })
+  if ([0, 2, 6].includes(index)) {
     const wx = 0
     let wz = -20
     while (wz < 220 && !clear(wx, wz, 32, 70)) wz += 10
@@ -368,7 +414,7 @@ export function createWorld(renderer, index, route, settings) {
     }
     put('bar', rim, V(wx, 34, wz), 8, 12, 8, [Math.PI / 2, 0, 0], night)
   }
-  if (!night) {
+  if ([0, 1, 6].includes(index)) {
     for (let i = 0; i < 16; i++) {
       const a = (i * tau) / 16,
         x = Math.sin(a) * 238,
@@ -416,6 +462,49 @@ export function createWorld(renderer, index, route, settings) {
   }
   car.add(shell)
   scene.add(car)
+  const droplets = new T.BufferGeometry()
+  const coords = new T.BufferAttribute(new Float32Array(840), 3)
+  droplets.setAttribute('position', coords)
+  const mist = new T.Points(
+    droplets,
+    new T.PointsMaterial({
+      color: 0xe8ffff,
+      size: 0.068,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    }),
+  )
+  mist.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+ diffuseColor.a*=1.-smoothstep(.16,.5,length(gl_PointCoord-.5));
+ #include <opaque_fragment>`,
+    )
+  }
+  mist.frustumCulled = false
+  car.add(mist)
+  const seeds = Array.from({ length: coords.count }, () => [
+    rand(),
+    rand(),
+    rand(),
+  ])
+  function splash(t, amount) {
+    mist.visible = amount > 0.01
+    if (!mist.visible) return
+    mist.material.opacity = amount * 0.82
+    seeds.forEach(([offset, r, h], j) => {
+      const u = (t * 1.9 + offset) % 1
+      coords.setXYZ(
+        j,
+        (j % 2 ? 1 : -1) * (1.12 + u * (r * 2 + 0.42)),
+        -2.12 + u * (5 + h * 6) - 7 * u * u,
+        -7 + u * 9,
+      )
+    })
+    coords.needsUpdate = true
+  }
   let i = 0
   function draw(t, look) {
     while (i > 0 && frames[i].time > t) i--
@@ -425,24 +514,32 @@ export function createWorld(renderer, index, route, settings) {
       f = (t - a.time) / (b.time - a.time)
     const dir = a.dir.clone().lerp(b.dir, f).normalize()
     const normal = a.up.clone().lerp(b.up, f).normalize()
+    const mix = (k) => T.MathUtils.lerp(a[k], b[k], f)
+    const boost = mix('boost'),
+      lift = mix('lift'),
+      spray = mix('spray')
+    splash(t, spray)
     camera.position.copy(a.p).lerp(b.p, f).addScaledVector(normal, 1.36)
     camera.up.copy(normal)
     camera.lookAt(camera.position.clone().add(dir))
     car.position.copy(camera.position)
     car.quaternion.copy(camera.quaternion)
     if (settings.steady) {
-      camera.up.lerp(up, 0.83)
+      camera.up.applyAxisAngle(dir, -mix('bank') * 0.83)
       camera.lookAt(camera.position.clone().add(dir))
     }
+    if (!settings.steady)
+      camera.position.addScaledVector(normal, 0.16 * lift - 0.045 * boost)
     camera.rotateY(look.x)
-    camera.rotateX(look.y - 0.14)
+    camera.rotateX(look.y - 0.14 + spray * 0.13)
     const speed = T.MathUtils.lerp(a.speed, b.speed, f)
     camera.fov =
-      (camera.aspect < 1 ? 90 : 73) + (settings.steady ? 0 : speed * 0.34)
+      (camera.aspect < 1 ? 90 : 73) +
+      (settings.steady ? 0 : speed * 0.32 + boost * 6 + lift * 4)
     camera.updateProjectionMatrix()
     clock.value = t
     renderer.render(scene, camera)
-    return { speed, height: a.p.y }
+    return { speed, height: a.p.y, boost, spray, lift, action: a.action }
   }
   return {
     draw,

@@ -98,9 +98,20 @@
       <aside>
         <h2>搭建轨道</h2>
         <p id="editStats"></p>
-        <p>拖动节点改变路线，1 号为起点。选择节点后可调整高度或在其后加点。</p>
+        <p>
+          拖动节点改变路线，1 号为起点。高度设为 1 米可掠水，翻转段建议留出 80
+          米。
+        </p>
         <label><span id="node"></span><output id="alt"></output></label>
-        <input type="range" id="altitude" min="6" max="100" />
+        <input type="range" id="altitude" min="1" max="100" />
+        <label id="trickRow"
+          >下一段<select id="trick">
+            <option value="">普通轨道</option>
+            <option value="boost">弹射加速</option>
+            <option value="loop">360° 垂直回环</option>
+            <option value="roll">360° 轴向滚转</option>
+          </select></label
+        >
         <div class="pair">
           <button id="add">＋ 加点</button><button id="remove">－ 删点</button>
         </div>
@@ -114,6 +125,7 @@
       </aside>
     </section>
     <section id="hud" hidden>
+      <div id="effect" hidden></div>
       <div id="readout"><b id="km"></b> km/h <span id="elev"></span></div>
       <div id="progress"><div></div></div>
       <div id="hint">拖动环顾 · 空格暂停</div>

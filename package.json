@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build --base=./ --outDir docs",
     "preview": "vite preview --outDir docs",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/routes.mjs && node tests/smoke.mjs"
   },
   "repository": {
     "type": "git",

@@ -16,12 +16,12 @@ function remember() {
 function render() {
   const curve = spline(points)
   const d = curve
-    .getPoints(320)
+    .getPoints(900)
     .map((p) => p.x + ',' + p.z)
     .join(' ')
   const arrows = points
     .map((_, j) => {
-      const t = (j + 0.5) / points.length
+      const t = (curve.stops[j] + curve.stops[j + 1]) / 2
       const p = curve.getPoint(t),
         dir = curve.getTangent(t)
       return `<path transform="translate(${p.x} ${p.z}) rotate(${(Math.atan2(dir.z, dir.x) * 180) / Math.PI})" d="M-3 -4L2 0 -3 4" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
@@ -40,6 +40,8 @@ function render() {
     <text fill="#0d2f5c" y="3.2" text-anchor="middle" font-size="9" font-weight="bold">${j + 1}</text></g>`,
       )
       .join('')
+  $('#trick').value =
+    points[selected][3] === 'spiral' ? '' : points[selected][3] || ''
   $('#node').textContent = '节点 ' + (selected + 1) + ' 高度'
   $('#alt').textContent = points[selected][1] + ' m'
   $('#altitude').value = points[selected][1]
@@ -78,7 +80,13 @@ board.onpointermove = (e) => {
     return
   if (!drag.moved) remember()
   drag.moved = true
-  points[selected] = [x, points[selected][1], z]
+  points[selected][0] = x
+  points[selected][2] = z
+  render()
+}
+$('#trick').onchange = (e) => {
+  remember()
+  points[selected][3] = e.target.value
   render()
 }
 $('#altitude').oninput = (e) => {
@@ -92,7 +100,7 @@ $('#add').onclick = () => {
   remember()
   const a = points[selected],
     b = points[(selected + 1) % points.length]
-  const p = a.map((v, i) => Math.round((v + b[i]) / 2))
+  const p = a.slice(0, 3).map((v, i) => Math.round((v + b[i]) / 2))
   if (points.some(([x, , z]) => Math.hypot(x - p[0], z - p[2]) < 20)) {
     let best = Infinity
     for (let x = -180; x <= 180; x += 10)

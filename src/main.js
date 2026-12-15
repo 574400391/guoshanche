@@ -96,7 +96,7 @@ tracks.forEach(({ id, name }, i) => {
   const b = document.createElement('button')
   b.className = 'card'
   b.style.backgroundImage = `linear-gradient(transparent 30%,#061637d9),url(./${id}-sm.webp)`
-  b.innerHTML = `<span>${name}</span><i data-lucide="check"></i>`
+  b.innerHTML = `${i >= 3 ? '<small>限定</small>' : ''}<span>${name}</span><i data-lucide="check"></i>`
   b.onclick = () => select(i)
   $('#cards').append(b)
 })
@@ -113,9 +113,17 @@ function select(i) {
   })
   $('h1').textContent = track.name
   $('#number').textContent = 'TRACK 0' + (index + 1)
-  $('#level').textContent = track.level
+  $('#level').textContent = track.level + ' · ' + track.feature
+  $('.card.active').scrollIntoView({
+    behavior: 'smooth',
+    block: 'nearest',
+    inline: 'nearest',
+  })
   $('#bolts').innerHTML = [0, 1, 2]
-    .map((j) => `<i class="${j > index ? 'dim' : ''}" data-lucide="zap"></i>`)
+    .map(
+      (j) =>
+        `<i class="${j >= (track.level === '极限' ? 3 : 2) ? 'dim' : ''}" data-lucide="zap"></i>`,
+    )
     .join('')
   $('#length').textContent = Math.round(r.length)
   $('#height').textContent = Math.round(r.height)
@@ -333,12 +341,28 @@ function animate(now) {
     look.y *= Math.exp(-dt * 5)
   }
   time = Math.min(route.time, time + dt * settings.rate)
-  const { speed, height } = world.draw(time, look)
-  sound.motion(speed, settings.fx, dt * settings.rate)
+  const { speed, height, action, boost, lift, spray } = world.draw(time, look)
+  sound.motion(speed, settings.fx, dt * settings.rate, boost, spray, lift)
+  const label =
+    spray > 0.3
+      ? '掠水飞驰'
+      : boost > 0.15
+        ? '弹射加速'
+        : action === 'loop'
+          ? '360° 回环'
+          : action === 'roll'
+            ? '360° 滚转'
+            : action === 'spiral'
+              ? '270° 螺旋'
+              : lift > 0.78
+                ? '腾空失重'
+                : ''
+  $('#effect').hidden = !label
+  $('#effect').textContent = label
   $('#km').textContent = Math.round(3.6 * speed)
   $('#elev').textContent = Math.round(height) + ' m'
   $('#progress div').style.width = (time / route.time) * 100 + '%'
-  $('#hint').hidden = time > 3.4 || drag != null
+  $('#hint').hidden = time > 3.4 || !!label || drag != null
   if (time >= route.time) {
     if (settings.repeat) time = 0
     else pause(true)
