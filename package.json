@@ -1,0 +1,28 @@
+{
+  "name": "wx_game_guoshanche",
+  "version": "1.0.0",
+  "description": "云霄飞车 · 第一人称过山车与轨道编辑器",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./ --outDir docs",
+    "preview": "vite preview --outDir docs",
+    "test": "node tests/smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/574400391/guoshanche.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/574400391/guoshanche/issues"
+  },
+  "homepage": "https://574400391.github.io/guoshanche/",
+  "dependencies": {
+    "lucide": "^0.544.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1",
+    "vite": "^7.3.8"
+  }
+}
