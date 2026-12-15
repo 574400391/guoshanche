@@ -8,6 +8,7 @@
   --yellow: #ffdc37;
   --ink: #102850;
   --edge: 6.3vw;
+  --bottom: 0px;
   --title: Rush, 'Microsoft Yahei', sans-serif;
   color: white;
   font:
@@ -21,7 +22,16 @@
 [hidden] {
   display: none !important;
 }
+html {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
 body {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   margin: 0;
   background: #1455a9;
   overflow: hidden;
@@ -32,6 +42,7 @@ input,
 select {
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
   color: inherit;
   accent-color: #ffce24;
 }
@@ -66,6 +77,9 @@ button:disabled {
 button:focus-visible {
   outline: 3px solid white;
   outline-offset: 4px;
+}
+button svg {
+  pointer-events: none;
 }
 svg {
   flex-shrink: 0;
@@ -459,10 +473,19 @@ label {
   height: 36px;
 }
 select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+  color: #fff;
   border: 0;
   border-radius: 7px;
-  background: #34527c;
-  padding: 6px;
+  background:
+    linear-gradient(45deg, transparent 50%, white 50%) right 14px center/5px 5px
+      no-repeat,
+    linear-gradient(135deg, white 50%, transparent 50%) right 9px center/5px 5px
+      no-repeat,
+    #34527c;
+  padding: 6px 30px 6px 10px;
 }
 input[type='checkbox'] {
   width: 21px;
@@ -522,6 +545,12 @@ input[type='checkbox'] {
 }
 #toast {
   background: #081f45ed;
+  white-space: normal;
+  width: max-content;
+  max-width: 88%;
+  text-align: center;
+  line-height: 1.5;
+  pointer-events: none;
 }
 @media (max-width: 850px) {
   #nav {
@@ -848,32 +877,432 @@ input[type='checkbox'] {
     font-size: 12px;
   }
 }
-@media (max-height: 660px) and (orientation: landscape) {
+
+/* A mobile browser's address bar can change the usable height mid-ride. */
+@media (pointer: coarse), (max-width: 850px), (max-height: 600px) {
+  :root {
+    --left: max(4vw, calc(env(safe-area-inset-left) + 10px));
+    --right: max(4vw, calc(env(safe-area-inset-right) + 10px));
+    --bottom: env(safe-area-inset-bottom);
+    --top: max(10px, calc(env(safe-area-inset-top) + 6px));
+    --edge: max(6vw, var(--left));
+  }
+  header {
+    left: var(--left);
+    right: var(--right);
+    top: var(--top);
+  }
+  .tools {
+    gap: 7px;
+  }
+  .tools button,
+  .tools #music {
+    height: 42px;
+    width: 42px;
+  }
+  .tools svg {
+    width: 20px;
+  }
+  .bars {
+    display: none;
+  }
+  .muted svg {
+    opacity: 0.48;
+  }
+  #back {
+    font-size: 15px;
+    height: 42px;
+    padding: 0 14px;
+    gap: 6px;
+  }
+  .glass {
+    background: #062d69a8;
+  }
+  button:hover {
+    transform: none;
+  }
+  .primary:hover {
+    filter: none;
+  }
+  #game canvas {
+    display: block;
+    touch-action: none;
+  }
+  #cards {
+    min-width: 0;
+    justify-content: start;
+    gap: 10px;
+    touch-action: pan-x;
+  }
+  footer {
+    left: var(--left);
+    right: var(--right);
+    bottom: max(3%, var(--bottom));
+  }
+  .card span {
+    font-family: var(--title);
+    font-weight: 900;
+  }
+  #progress {
+    left: var(--left);
+    right: var(--right);
+    bottom: calc(var(--bottom) + 9px);
+    height: 4px;
+  }
+  #readout {
+    left: var(--left);
+    bottom: calc(var(--bottom) + 24px);
+    font-size: 12px;
+    padding: 8px 14px;
+  }
+  #elev {
+    margin-left: 8px;
+  }
+  #km {
+    font-size: 25px;
+  }
+  #meter {
+    left: auto;
+    right: var(--right);
+    top: auto;
+    bottom: calc(var(--bottom) + 24px);
+    transform: none;
+    font-size: 12px;
+    padding: 9px 11px;
+  }
+  #effect {
+    right: var(--right);
+    bottom: calc(var(--bottom) + 75px);
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  #hint {
+    bottom: calc(var(--bottom) + 80px);
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+  dialog {
+    max-height: calc(100% - var(--top) - var(--bottom) - 16px);
+    padding: 20px;
+  }
+  dialog p {
+    margin: 10px 0;
+  }
+  dialog label {
+    gap: 10px;
+  }
+  dialog select,
+  #trick {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  dialog input[type='range'] {
+    width: 44%;
+  }
+  .map {
+    min-height: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  #editor {
+    top: calc(var(--top) + 52px);
+    bottom: calc(var(--bottom) + 10px);
+    left: var(--left);
+    right: var(--right);
+  }
+  #board {
+    -webkit-touch-callout: none;
+  }
+  aside,
+  dialog {
+    overscroll-behavior: contain;
+  }
+  aside input {
+    min-width: 0;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  header {
+    top: max(var(--top), 18px);
+  }
+  .info {
+    top: max(calc(var(--top) + 76px), 19%);
+  }
+  .eyebrow {
+    font-size: clamp(11px, 3.15vw, 15px);
+  }
+  .stats {
+    font-size: clamp(11px, 3.45vw, 18px);
+    text-shadow: 0 1px 5px #003580;
+  }
+  .actions {
+    margin-top: clamp(21px, 4dvh, 36px);
+  }
+  .actions button,
+  .actions button.primary {
+    font-size: clamp(15px, 4.45vw, 21px);
+    padding: 0 1.16em;
+    height: clamp(46px, 13vw, 60px);
+  }
   #quality {
-    top: calc(100% + 9px);
+    top: calc(100% + 17px);
+    padding: 3px;
+  }
+  #quality button {
+    height: 36px;
+    font-size: 14px;
+  }
+  #art:after {
+    background:
+      linear-gradient(0deg, #001438c7, transparent 30%),
+      linear-gradient(130deg, #042d79a8, transparent 70%);
+  }
+  .card {
+    width: 32vw;
+    height: auto;
+    aspect-ratio: 1.23;
+  }
+  .card span {
+    font-size: clamp(13px, 3.6vw, 17px);
+    padding: 7px;
+  }
+  .card small {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  .card svg {
+    top: 6%;
+    right: 6%;
+  }
+  #editor {
+    top: max(calc(var(--top) + 58px), 72px);
+  }
+  aside {
+    padding: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  aside p {
+    font-size: 12px;
+  }
+  aside label,
+  aside button,
+  aside button.primary {
+    height: 40px;
+    font-size: 14px;
+  }
+  aside #test {
+    margin-bottom: 3px;
+  }
+  .pair button {
+    font-size: clamp(12px, 3.25vw, 15px);
+  }
+  .map,
+  aside {
+    border-radius: 17px;
+  }
+}
+@media (max-height: 655px) and (orientation: portrait) {
+  .info {
+    top: max(15%, calc(var(--top) + 61px));
+  }
+  h1 {
+    font-size: min(13.8vw, 10dvh);
+  }
+  .actions {
+    margin-top: 19px;
+  }
+  .card {
+    aspect-ratio: 1.45;
+  }
+  #editor {
+    gap: 6px;
+  }
+  aside {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  aside p:not(#editStats) {
+    display: none;
+  }
+  aside button,
+  aside button.primary,
+  aside label,
+  aside input {
+    height: 36px;
+  }
+  #trick {
+    font-size: 16px;
+    padding-block: 4px;
+  }
+  #hint {
+    bottom: calc(var(--bottom) + 80px);
+  }
+}
+@media (orientation: landscape) and (max-height: 660px) {
+  .info,
+  .info:has(#quality:not([hidden])) {
+    top: calc(43% - var(--bottom) * 0.36);
+    transform: translateY(-50%);
+  }
+  h1 {
+    font-size: clamp(31px, 11.6dvh, 68px);
+    margin: 0.06em 0 0.15em;
+  }
+  .eyebrow,
+  .stats {
+    font-size: clamp(11px, 3.1dvh, 15px);
+  }
+  .actions {
+    margin-top: clamp(10px, 3.6dvh, 26px);
+    gap: 10px;
+  }
+  .actions button,
+  .actions button.primary {
+    font-size: clamp(14px, 3.8dvh, 19px);
+    height: clamp(39px, 11.5dvh, 52px);
+    padding: 0 1.1em;
+  }
+  #quality {
+    top: auto;
+    bottom: 0;
+    left: calc(100% + 14px);
     padding: 2px;
   }
   #quality button {
-    height: 6vh;
-    font-size: 3vh;
+    font-size: 13px;
+    padding: 0 12px;
+    height: clamp(34px, 9dvh, 44px);
   }
-  .info:has(#quality:not([hidden])) {
-    top: 40%;
+  .card {
+    width: clamp(96px, 31dvh, 175px);
+    height: clamp(52px, 19dvh, 101px);
+  }
+  .card span {
+    font-size: clamp(12px, 3.5dvh, 16px);
+    padding: 5px 7px;
+  }
+  .card small {
+    font-size: 10px;
+    top: 4px;
+    left: 5px;
+    padding: 1px 4px;
+  }
+  .card svg {
+    top: 4px;
+    right: 5px;
+    width: 17px;
+    height: 17px;
+  }
+  #cards {
+    gap: 10px;
+    padding-block: 4px;
+  }
+  footer {
+    bottom: max(2.2%, var(--bottom));
+  }
+  #nav {
+    display: none;
+  }
+  #hint {
+    bottom: calc(var(--bottom) + 24px);
+  }
+  #effect {
+    bottom: calc(var(--bottom) + 70px);
+  }
+  #editor {
+    gap: 9px;
+  }
+  aside {
+    width: clamp(269px, 41vw, 420px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 11px;
+    align-content: center;
+  }
+  aside h2,
+  aside p:not(#editStats) {
+    display: none;
+  }
+  aside p {
+    grid-column: 1/3;
+    font-size: 13px;
+    margin: 0;
+    text-align: center;
+  }
+  aside button,
+  aside label,
+  aside input,
+  aside button.primary {
+    height: clamp(33px, 10dvh, 45px);
+    margin: 0;
+    font-size: 14px;
+    padding: 0;
+  }
+  aside #trick {
+    padding-block: 4px;
+  }
+  .pair {
+    gap: 3px;
+  }
+  .pair button {
+    font-size: clamp(12px, 1.7vw, 15px);
+  }
+  #options[open] {
+    width: min(570px, 90vw);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+    row-gap: 6px;
+  }
+  #options label {
+    margin: 0;
+    font-size: 14px;
+  }
+  #options h2 {
+    grid-column: span 2;
+  }
+  dialog h2 {
+    font-size: 21px;
+  }
+  dialog button,
+  dialog button.primary {
+    font-size: 16px;
+    height: 39px;
+    margin-top: 6px;
+  }
+  #options #close {
+    margin: 0;
   }
 }
-@media (max-width: 690px) and (orientation: landscape) {
-  #hud:has(#meter:not([hidden])) #effect {
-    bottom: 22%;
+@media (orientation: landscape) and (max-height: 340px) {
+  .tools button,
+  .tools #music,
+  #back {
+    height: 36px;
   }
-  #meter {
-    font-size: 11px;
+  .tools button,
+  .tools #music {
+    width: 36px;
   }
-}
-@media (min-height: 550px) and (max-height: 660px) and (orientation: landscape) {
-  #quality {
-    top: calc(100% + 18px);
+  aside {
+    gap: 3px;
+    padding: 7px;
+    align-content: safe center;
   }
-  #quality button {
-    font-size: 15px;
+  #editor {
+    top: calc(var(--top) + 42px);
+  }
+  #hint {
+    bottom: calc(var(--bottom) + 70px);
+  }
+  dialog {
+    padding: 12px;
+  }
+  .info {
+    top: calc(44% - var(--bottom) * 0.25);
+  }
+  .actions {
+    margin-top: 9px;
   }
 }

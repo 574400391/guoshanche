@@ -355,4 +355,10 @@ export function buildRoute(points, theme) {
   })
   return { frames, length, time, height, max }
 }
-export const presets = tracks.map((t, i) => buildRoute(t.points, i))
+// Avoid building thousands of camera frames for parks that have not been opened.
+const cache = new Map()
+export function preset(index) {
+  if (!cache.has(index))
+    cache.set(index, buildRoute(tracks[index].points, index))
+  return cache.get(index)
+}

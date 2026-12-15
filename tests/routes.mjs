@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert'
-import { tracks, presets, buildRoute } from '../src/tracks.js'
+import { tracks, preset, buildRoute } from '../src/tracks.js'
 assert.equal(tracks.length, 7)
-for (const [i, { frames, length, time, max }] of presets.entries()) {
+for (const i of tracks.keys()) {
+  const { frames, length, time, max } = preset(i)
   const { name, points } = tracks[i]
   assert.ok(frames[0].p.distanceTo(frames.at(-1).p) < 1e-5, name)
   assert.ok(frames[0].up.dot(frames.at(-1).up) > 0.999, name)

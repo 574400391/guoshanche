@@ -4,13 +4,14 @@ const board = $('#board')
 let points, index, selected, drag, history
 export function edit(i, initial) {
   index = i
-  points = structuredClone(initial)
+  points = initial.map((p) => p.slice())
   selected = 0
+  drag = null
   history = []
   render()
 }
 function remember() {
-  history.push({ points: structuredClone(points), selected })
+  history.push({ points: points.map((p) => p.slice()), selected })
   if (history.length > 60) history.shift()
 }
 function render() {
@@ -57,21 +58,47 @@ function render() {
   $('#add').disabled = points.length >= 32
 }
 board.onpointerdown = (e) => {
-  const node = e.target.closest('[data-node]')
-  if (!node || drag) return
-  selected = Number(node.dataset.node)
-  drag = { id: e.pointerId, moved: false }
+  if (drag || !e.isPrimary) return
+  const matrix = board.getScreenCTM()
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
+  const radius = e.pointerType === 'touch' ? Math.max(13, 20 / matrix.a) : 13
+  let closest = radius,
+    hit = -1
+  points.forEach(([x, , z], i) => {
+    const distance = Math.hypot(p.x - x, p.y - z)
+    if (distance <= closest) {
+      closest = distance
+      hit = i
+    }
+  })
+  if (hit === -1) return
+  selected = hit
+  drag = {
+    id: e.pointerId,
+    moved: false,
+    x: e.clientX,
+    y: e.clientY,
+    dx: points[hit][0] - p.x,
+    dz: points[hit][2] - p.y,
+  }
   board.setPointerCapture(e.pointerId)
   render()
 }
-board.onlostpointercapture = () => (drag = null)
+board.onpointerup =
+  board.onpointercancel =
+  board.onlostpointercapture =
+    (e) => {
+      if (drag?.id === e.pointerId) drag = null
+    }
 board.onpointermove = (e) => {
   if (drag?.id !== e.pointerId) return
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4)
+    return
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
     board.getScreenCTM().inverse(),
   )
-  const x = Math.round(Math.max(-186, Math.min(186, p.x)))
-  const z = Math.round(Math.max(-151, Math.min(151, p.y)))
+  const x = Math.round(Math.max(-186, Math.min(186, p.x + drag.dx)))
+  const z = Math.round(Math.max(-151, Math.min(151, p.y + drag.dz)))
   if (
     points.some(
       ([a, , b], j) => j !== selected && Math.hypot(x - a, z - b) < 20,
@@ -136,7 +163,7 @@ $('#undo').onclick = () => {
 }
 $('#reset').onclick = () => {
   remember()
-  points = structuredClone(tracks[index].points)
+  points = tracks[index].points.map((p) => p.slice())
   selected = 0
   render()
 }

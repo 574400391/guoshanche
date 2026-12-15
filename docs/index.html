@@ -8,7 +8,11 @@
     />
     <title>云霄飞车 · Sky Rush</title>
     <link rel="icon" href="./icon.svg" />
-    <link rel="preload" href="./bay.webp" as="image" />
+    <meta name="theme-color" content="#104ba0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="云霄飞车" />
+    <link rel="apple-touch-icon" href="./touch-icon.png" />
     <link
       rel="preload"
       href="./display.woff2"
@@ -16,8 +20,8 @@
       type="font/woff2"
       crossorigin
     />
-    <script type="module" crossorigin src="./assets/index-D5eoeOSU.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-dWAXZKvC.css">
+    <script type="module" crossorigin src="./assets/index-Bu8tbnYN.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CpGOBAq8.css">
   </head>
   <body>
     <div id="art"></div>
@@ -69,7 +73,7 @@
         </div>
       </section>
       <footer>
-        <div id="cards"></div>
+        <div id="cards" role="group" aria-label="左右滑动选择路线"></div>
         <div id="nav">
           <button class="glass" id="prev" aria-label="上一条">
             <i data-lucide="chevron-left"></i>
@@ -110,7 +114,13 @@
           米。
         </p>
         <label><span id="node"></span><output id="alt"></output></label>
-        <input type="range" id="altitude" min="1" max="100" />
+        <input
+          type="range"
+          aria-label="节点高度"
+          id="altitude"
+          min="1"
+          max="100"
+        />
         <label id="trickRow"
           >下一段<select id="trick">
             <option value="">普通轨道</option>
@@ -164,6 +174,7 @@
       <button id="restart">再来一次</button>
       <button id="routeBack">返回首页</button>
     </dialog>
+    <noscript>请在启用 JavaScript 的手机浏览器中打开游戏。</noscript>
     <div id="toast" hidden role="status"></div>
   </body>
 </html>

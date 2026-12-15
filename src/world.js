@@ -99,7 +99,14 @@ function atmosphere(scene, index, hd) {
   return { clock: uniforms.clock, noise }
 }
 
-export function createWorld(renderer, index, route, settings, lagoon) {
+export function createWorld(
+  renderer,
+  index,
+  route,
+  settings,
+  lagoon,
+  touch = false,
+) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(74, 1, 0.05, 1600)
   const night = [2, 4].includes(index),
@@ -127,10 +134,10 @@ export function createWorld(renderer, index, route, settings, lagoon) {
   const shapes = {
     box: new T.BoxGeometry(),
     gem: new T.OctahedronGeometry(0.5),
-    bar: new T.CylinderGeometry(0.5, 0.5, 1, 10),
+    bar: new T.CylinderGeometry(0.5, 0.5, 1, touch ? 7 : 10),
     cone: new T.CylinderGeometry(0.03, 0.5, 1, 9),
     rock: new T.DodecahedronGeometry(0.5),
-    ball: new T.SphereGeometry(0.5, 12, 9),
+    ball: new T.SphereGeometry(0.5, touch ? 9 : 12, touch ? 6 : 9),
     mesa: new T.CylinderGeometry(0.39, 0.5, 1, 8),
   }
   const paint = new T.MeshPhongMaterial({
@@ -173,41 +180,45 @@ export function createWorld(renderer, index, route, settings, lagoon) {
     )
   const offset = (f, x, y) =>
     f.p.clone().addScaledVector(f.right, x).addScaledVector(f.up, y)
+  // Coarser rail tessellation for touch devices. Keep the camera path unchanged.
+  const stride = touch ? 2 : 1
   for (let i = 0; i < frames.length - 1; i++) {
-    const f = frames[i],
-      g = frames[i + 1]
-    for (const side of [-1, 1]) {
-      const a = offset(f, side * 0.93, 0),
-        b = offset(g, side * 0.93, 0)
-      bar(a, b, 0.2, color, night)
-      if (f.boost > 0.02 && i % 4 === 0) {
-        const a = offset(f, side * 0.7, -0.06)
+    const f = frames[i]
+    if (i % stride === 0) {
+      const g = frames[Math.min(frames.length - 1, i + stride)]
+      for (const side of [-1, 1]) {
+        const a = offset(f, side * 0.93, 0),
+          b = offset(g, side * 0.93, 0)
+        bar(a, b, 0.2, color, night)
+        if (f.boost > 0.02 && i % 4 === 0) {
+          const a = offset(f, side * 0.7, -0.06)
+          bar(
+            a,
+            a
+              .clone()
+              .addScaledVector(f.dir, 0.91)
+              .addScaledVector(f.right, -side * 0.55),
+            0.15,
+            lagoon ? 0xffdc3f : 0x50fffe,
+            true,
+          )
+        }
         bar(
-          a,
-          a
-            .clone()
-            .addScaledVector(f.dir, 0.91)
-            .addScaledVector(f.right, -side * 0.55),
-          0.15,
-          lagoon ? 0xffdc3f : 0x50fffe,
+          offset(f, side * 0.93, 0.087),
+          offset(g, side * 0.93, 0.087),
+          0.055,
+          night ? 0xffffff : 0xffe4ba,
           true,
         )
       }
       bar(
-        offset(f, side * 0.93, 0.087),
-        offset(g, side * 0.93, 0.087),
-        0.055,
-        night ? 0xffffff : 0xffe4ba,
-        true,
+        offset(f, 0, -0.52),
+        offset(g, 0, -0.52),
+        0.35,
+        night ? 0xff36ae : color,
+        night,
       )
     }
-    bar(
-      offset(f, 0, -0.52),
-      offset(g, 0, -0.52),
-      0.35,
-      night ? 0xff36ae : color,
-      night,
-    )
     if (i % 3 === 0) {
       put(
         'box',
@@ -450,6 +461,7 @@ export function createWorld(renderer, index, route, settings, lagoon) {
     renderer,
     sun,
     frames,
+    touch,
   })
   if (lagoon) camera.layers.enable(1)
   if ([0, 2, 6].includes(index)) {
@@ -611,8 +623,8 @@ export function createWorld(renderer, index, route, settings, lagoon) {
   }
   return {
     draw,
-    resize() {
-      camera.aspect = innerWidth / innerHeight
+    resize(width = innerWidth, height = innerHeight) {
+      camera.aspect = width / height
     },
     dispose() {
       habitat?.dispose()

@@ -19,7 +19,7 @@ import {
   Check,
   Zap,
 } from 'lucide'
-import { tracks, presets, buildRoute } from './tracks'
+import { tracks, preset, buildRoute } from './tracks'
 import { createWorld } from './world'
 import * as editor from './editor'
 import * as sound from './audio'
@@ -81,10 +81,15 @@ const settings = {
   repeat: false,
   ...load('settings'),
 }
+const touch =
+  matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints > 0 &&
+    Math.min(screen.width, screen.height) <= 1024)
+if (touch) $('#hint').textContent = '滑动环顾 · 轻点右上角暂停'
 const preview = new URLSearchParams(location.search)
 let detailed = preview.has('quality')
   ? preview.get('quality') !== 'low'
-  : load('dinoHD') !== false
+  : (load('dinoHD') ?? !touch)
 function quality(hd) {
   detailed = hd
   $('#high').setAttribute('aria-pressed', hd)
@@ -107,10 +112,9 @@ function toast(msg) {
   toastTimer = setTimeout(() => ($('#toast').hidden = true), 2500)
 }
 tracks.forEach(({ id, name }, i) => {
-  $('#art').insertAdjacentHTML(
-    'beforeend',
-    `<div class="backdrop" style="background-image:url(./${id}.webp)"></div>`,
-  )
+  const bg = document.createElement('div')
+  bg.className = 'backdrop'
+  $('#art').append(bg)
   const b = document.createElement('button')
   b.className = 'card'
   b.style.backgroundImage = `linear-gradient(transparent 30%,#061637d9),url(./${id}-sm.webp)`
@@ -121,10 +125,13 @@ tracks.forEach(({ id, name }, i) => {
 function select(i) {
   index = (i + tracks.length) % tracks.length
   const track = tracks[index],
-    r = presets[index]
-  document
-    .querySelectorAll('.backdrop')
-    .forEach((b, j) => b.classList.toggle('on', index === j))
+    r = preset(index)
+  // Start with the thumbnail on slow connections. Fetch only the chosen park's cover.
+  document.querySelectorAll('.backdrop').forEach((b, j) => {
+    if (index === j)
+      b.style.backgroundImage = `url(./${track.id}.webp),url(./${track.id}-sm.webp)`
+    b.classList.toggle('on', index === j)
+  })
   document.querySelectorAll('.card').forEach((b, j) => {
     b.classList.toggle('active', index === j)
     b.setAttribute('aria-pressed', index === j)
@@ -133,11 +140,7 @@ function select(i) {
   $('h1').textContent = track.name
   $('#number').textContent = 'TRACK 0' + (index + 1)
   $('#level').textContent = track.level + ' · ' + track.feature
-  $('.card.active').scrollIntoView({
-    behavior: 'smooth',
-    block: 'nearest',
-    inline: 'nearest',
-  })
+  centerCard('smooth')
   $('#bolts').innerHTML = [0, 1, 2]
     .map(
       (j) =>
@@ -148,6 +151,18 @@ function select(i) {
   $('#height').textContent = Math.round(r.height)
   $('#speed').textContent = Math.round(r.max * 3.6)
   icons()
+}
+function centerCard(behavior = 'auto') {
+  const list = $('#cards'),
+    active = $('.card.active')
+  if (!active || list.scrollWidth <= list.clientWidth) return
+  const offset =
+    active.getBoundingClientRect().left - list.getBoundingClientRect().left
+  list.scrollTo({
+    left:
+      list.scrollLeft + offset - (list.clientWidth - active.clientWidth) / 2,
+    behavior,
+  })
 }
 $('#prev').onclick = () => select(index - 1)
 $('#next').onclick = () => select(index + 1)
@@ -161,6 +176,7 @@ function show(m) {
   $('#hud').hidden = $('#game').hidden = $('#pause').hidden = m !== 'ride'
   $('#art').hidden = m === 'ride'
   $('#toast').hidden = true
+  if (m === 'home') centerCard()
 }
 function leave() {
   $('#menu').close()
@@ -251,13 +267,25 @@ document.onfullscreenchange = () => {
   resize()
 }
 function resize() {
+  if (mode === 'home') return centerCard()
   if (mode !== 'ride') return
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, 1920 / innerWidth))
-  renderer.setSize(innerWidth, innerHeight)
-  world.resize()
+  const { clientWidth: w, clientHeight: h } = $('#game')
+  if (!w || !h) return
+  const scale = touch
+    ? Math.min(devicePixelRatio, 1.5, Math.sqrt(960000 / (w * h)))
+    : Math.min(devicePixelRatio, 1.6, 1920 / w)
+  renderer.setPixelRatio(scale)
+  renderer.setSize(w, h, false)
+  world.resize(w, h)
   world.draw(time, look)
 }
-window.addEventListener('resize', resize)
+let resizeId
+function scheduleResize() {
+  cancelAnimationFrame(resizeId)
+  resizeId = requestAnimationFrame(resize)
+}
+window.addEventListener('resize', scheduleResize)
+window.visualViewport?.addEventListener('resize', scheduleResize)
 let frameTime = 0,
   framesShown = 0
 async function start(custom) {
@@ -287,19 +315,23 @@ async function start(custom) {
   unlocked = true
   audio()
   testing = custom
-  route = custom ? buildRoute(editor.current(), index) : presets[index]
+  route = custom ? buildRoute(editor.current(), index) : preset(index)
   try {
     if (!renderer) {
       renderer = new WebGLRenderer({
-        antialias: true,
+        antialias: !touch || devicePixelRatio < 1.5,
         powerPreference: 'high-performance',
       })
       $('#game').append(renderer.domElement)
     }
-    world = createWorld(renderer, index, route, settings, lagoon)
+    world = createWorld(renderer, index, route, settings, lagoon, touch)
   } catch (e) {
     console.error(e)
-    toast('无法启动 3D 场景，请开启浏览器硬件加速')
+    toast(
+      touch
+        ? '无法启动 3D 场景，请用支持 WebGL 2 的 Safari 或 Chrome 打开'
+        : '无法启动 3D 场景，请开启浏览器硬件加速',
+    )
     return
   }
   show('ride')
@@ -346,7 +378,10 @@ $('#menu').oncancel = (e) => {
 }
 document.onvisibilitychange = () => {
   sound.background(document.hidden)
-  if (document.hidden) pause()
+  if (document.hidden) {
+    drag = null
+    pause()
+  }
 }
 document.onkeydown = (e) => {
   if ($('#options').open || e.repeat || !$('#loading').hidden) return
@@ -367,15 +402,21 @@ document.onkeydown = (e) => {
   }
 }
 $('#game').onpointerdown = (e) => {
+  if (!e.isPrimary || paused) return
   $('#game').setPointerCapture(e.pointerId)
-  drag = { x: e.clientX, y: e.clientY, a: look.x, b: look.y }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: look.x, b: look.y }
 }
 $('#game').onpointermove = (e) => {
-  if (!drag) return
+  if (drag?.id !== e.pointerId) return
   look.x = MathUtils.clamp(drag.a + (e.clientX - drag.x) * 0.005, -1.65, 1.65)
   look.y = MathUtils.clamp(drag.b + (e.clientY - drag.y) * 0.005, -0.82, 1)
 }
-$('#game').onlostpointercapture = () => (drag = null)
+$('#game').onpointercancel =
+  $('#game').onlostpointercapture =
+  $('#game').onpointerup =
+    (e) => {
+      if (drag?.id === e.pointerId) drag = null
+    }
 function animate(now) {
   requestAnimationFrame(animate)
   if (mode !== 'ride' || paused) return
@@ -425,7 +466,12 @@ function animate(now) {
     else pause(true)
   }
 }
-select(preview.get('park') === 'dino' ? 3 : 0)
+select(
+  Math.max(
+    0,
+    tracks.findIndex((t) => t.id === preview.get('park')),
+  ),
+)
 audio()
 show('home')
 requestAnimationFrame(animate)

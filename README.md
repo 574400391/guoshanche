@@ -4,6 +4,14 @@
 
 第一人称 3D 过山车小游戏。支持桌面和触屏浏览器，需要 WebGL 2。七条路线包含晴空海湾、落日峡谷、霓虹之城，以及四款限定主题。选关页使用场景插画，乘坐时由 Three.js 实时绘制。
 
+## 手机浏览器
+
+![扫码打开云霄飞车](art/mobile.png)
+
+手机可直接用支持 WebGL 2 的浏览器打开[游戏首页](https://574400391.github.io/guoshanche/)或[恐龙乐园](https://574400391.github.io/guoshanche/?park=dino)。左右滑动底部卡片选关，点「开始乘坐」，滑动屏幕环顾，轻点右上角暂停。横竖屏都能玩，旋转手机时保留当前进度。
+
+手机首次进入恐龙乐园默认使用流畅版，可在选关页手动选择精细版，选择保存在当前浏览器中。内置浏览器如果无法启动 3D 画面，可用系统 Safari 或 Chrome 打开。
+
 ## 限定路线
 
 | 乐园 | 体验 |
@@ -19,7 +27,7 @@
 
 [精细版](https://574400391.github.io/guoshanche/?park=dino&quality=high) · [流畅版](https://574400391.github.io/guoshanche/?park=dino&quality=low)
 
-两版使用同一条轨道和速度曲线。选中恐龙乐园后，在「开始乘坐」下方切换画质。乘坐画面会显示当前模式和每秒帧数。精细版按需加载约 161 KB 的 GLB，下载或解码失败时本次乘坐自动使用流畅版。流畅版和其他乐园都不需要加载该模型。
+两版使用同一条轨道和速度曲线。选中恐龙乐园后，在选关页切换画质。乘坐画面会显示当前模式和每秒帧数。精细版按需加载约 161 KB 的 GLB，下载或解码失败时本次乘坐自动使用流畅版。流畅版和其他乐园都不需要加载该模型。
 
 [Blender 模型源文件](art/Lagoon.blend)包含长颈龙、剑龙、翼龙、棕榈和凤梨科植物。场景布局、水面、动画和地形见 [src/lagoon.js](src/lagoon.js)。生成脚本会输出到 tmp 目录，避免覆盖手工修改的美术源文件。在项目根目录执行下列命令可重新生成运行时资源，需使用 Blender 5.2 并将 blender 加入 PATH。
 
@@ -58,6 +66,8 @@ npm run preview
 ```
 
 另开终端运行 `npm test`，测试使用 Playwright 和本机 Chrome。若预览端口不是 4173，可执行 `npm test -- http://127.0.0.1:实际端口/`。
+
+手机布局和触控回归测试使用 Chrome 和 Playwright WebKit 的移动设备模拟。在本地预览启动后执行 `npx playwright install webkit` 和 `npm run test:mobile`，也可以通过 `npm run test:mobile -- http://127.0.0.1:实际端口/` 指定预览地址。
 
 ## GitHub Pages
 

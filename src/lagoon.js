@@ -44,10 +44,10 @@ export async function loadLagoon() {
 
 // Reflect the sky, terrain and animals in a small offscreen buffer, only when
 // close to water. The cockpit, spray and rail batches are excluded.
-function lake(scene, clock, noise, depth) {
+function lake(scene, clock, noise, depth, touch) {
   const water = new Reflector(new T.PlaneGeometry(2300, 2300), {
-    textureWidth: 480,
-    textureHeight: 300,
+    textureWidth: touch ? 320 : 480,
+    textureHeight: touch ? 200 : 300,
     multisample: 0,
     shader: {
       uniforms: {
@@ -98,7 +98,7 @@ function lake(scene, clock, noise, depth) {
 }
 
 function populate(
-  { scene, clock, noise, rand, pick, clear, renderer, sun, frames },
+  { scene, clock, noise, rand, pick, clear, renderer, sun, frames, touch },
   models,
 ) {
   scene.fog = new T.FogExp2(0x98ddee, 0.00312)
@@ -559,7 +559,7 @@ function populate(
   }
   const shade = new T.CanvasTexture(canvas)
   shade.flipY = false
-  const water = lake(scene, clock, noise, shade)
+  const water = lake(scene, clock, noise, shade, touch)
   function batch(g, material, list) {
     const mesh = new T.InstancedMesh(g, material, list.length)
     list.forEach(([m, c], i) => {
@@ -653,7 +653,7 @@ function populate(
     far: 655,
   })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.setScalar(touch ? 1024 : 2048)
   sun.shadow.normalBias = 0.16
   sun.shadow.bias = -0.00018
   sun.shadow.autoUpdate = false
