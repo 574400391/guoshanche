@@ -81,6 +81,24 @@ const settings = {
   repeat: false,
   ...load('settings'),
 }
+const preview = new URLSearchParams(location.search)
+let detailed = preview.has('quality')
+  ? preview.get('quality') !== 'low'
+  : load('dinoHD') !== false
+function quality(hd) {
+  detailed = hd
+  $('#high').setAttribute('aria-pressed', hd)
+  $('#low').setAttribute('aria-pressed', !hd)
+}
+quality(detailed)
+$('#high').onclick = () => {
+  quality(true)
+  save('dinoHD', true)
+}
+$('#low').onclick = () => {
+  quality(false)
+  save('dinoHD', false)
+}
 let previous = settings.volume || 46
 function toast(msg) {
   $('#toast').textContent = msg
@@ -111,6 +129,7 @@ function select(i) {
     b.classList.toggle('active', index === j)
     b.setAttribute('aria-pressed', index === j)
   })
+  $('#quality').hidden = track.id !== 'dino'
   $('h1').textContent = track.name
   $('#number').textContent = 'TRACK 0' + (index + 1)
   $('#level').textContent = track.level + ' · ' + track.feature
@@ -239,7 +258,32 @@ function resize() {
   world.draw(time, look)
 }
 window.addEventListener('resize', resize)
-function start(custom) {
+let frameTime = 0,
+  framesShown = 0
+async function start(custom) {
+  if (!$('#loading').hidden) return
+  let lagoon,
+    failed = false
+  if (index === 3 && detailed) {
+    $('#loading').hidden = false
+    document.activeElement?.blur()
+    $('#home').inert = $('#editor').inert = $('header').inert = true
+    unlocked = true
+    audio()
+    try {
+      lagoon = await (await import('./lagoon')).loadLagoon()
+    } catch (e) {
+      console.warn(e)
+      failed = true
+    } finally {
+      $('#home').inert = $('#editor').inert = $('header').inert = false
+      $('#loading').hidden = true
+    }
+  }
+  $('#meter').hidden = index !== 3
+  $('#meter').textContent = lagoon ? '精细版' : '流畅版'
+  frameTime = 0
+  framesShown = 0
   unlocked = true
   audio()
   testing = custom
@@ -252,13 +296,14 @@ function start(custom) {
       })
       $('#game').append(renderer.domElement)
     }
-    world = createWorld(renderer, index, route, settings)
+    world = createWorld(renderer, index, route, settings, lagoon)
   } catch (e) {
     console.error(e)
     toast('无法启动 3D 场景，请开启浏览器硬件加速')
     return
   }
   show('ride')
+  if (failed) toast('精细模型加载失败，已切换至流畅版')
   reset()
   resize()
   last = performance.now()
@@ -304,7 +349,7 @@ document.onvisibilitychange = () => {
   if (document.hidden) pause()
 }
 document.onkeydown = (e) => {
-  if ($('#options').open || e.repeat) return
+  if ($('#options').open || e.repeat || !$('#loading').hidden) return
   if (mode === 'home') {
     if (e.key === 'ArrowLeft') select(index - 1)
     if (e.key === 'ArrowRight') select(index + 1)
@@ -334,6 +379,7 @@ $('#game').onlostpointercapture = () => (drag = null)
 function animate(now) {
   requestAnimationFrame(animate)
   if (mode !== 'ride' || paused) return
+  const lastFrame = last
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000))
   last = now
   if (!drag) {
@@ -359,6 +405,17 @@ function animate(now) {
                 : ''
   $('#effect').hidden = !label
   $('#effect').textContent = label
+  if (index === 3) {
+    frameTime += Math.max(0, now - lastFrame)
+    framesShown++
+    if (frameTime >= 1000) {
+      const title = $('#meter').textContent.split(' · ')[0]
+      $('#meter').textContent =
+        title + ' · ' + Math.round((framesShown * 1000) / frameTime) + ' FPS'
+      frameTime = 0
+      framesShown = 0
+    }
+  }
   $('#km').textContent = Math.round(3.6 * speed)
   $('#elev').textContent = Math.round(height) + ' m'
   $('#progress div').style.width = (time / route.time) * 100 + '%'
@@ -368,7 +425,7 @@ function animate(now) {
     else pause(true)
   }
 }
-select(0)
+select(preview.get('park') === 'dino' ? 3 : 0)
 audio()
 show('home')
 requestAnimationFrame(animate)

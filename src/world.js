@@ -15,7 +15,7 @@ const palettes = [
   [0x15084c, 0x7a36aa, 0xff785b, 0x220c65, 0xbc50de, 0xd85bb0],
 ]
 
-function atmosphere(scene, index) {
+function atmosphere(scene, index, hd) {
   const [top, mid, low, sea, light, fog] = palettes[index].map(
     (c) => new T.Color(c),
   )
@@ -87,16 +87,24 @@ function atmosphere(scene, index) {
     }),
   )
   water.rotation.x = -Math.PI / 2
-  scene.add(sky, water)
-  return uniforms.clock
+  scene.add(sky)
+  if (!hd) scene.add(water)
+  else {
+    water.geometry.dispose()
+    water.material.dispose()
+    top.set(0x084ebf)
+    mid.set(0x49b9ff)
+    low.set(0xfff5d6)
+  }
+  return { clock: uniforms.clock, noise }
 }
 
-export function createWorld(renderer, index, route, settings) {
+export function createWorld(renderer, index, route, settings, lagoon) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(74, 1, 0.05, 1600)
   const night = [2, 4].includes(index),
     desert = index === 1
-  const clock = atmosphere(scene, index)
+  const { clock, noise } = atmosphere(scene, index, lagoon)
   let seed = 7653
   function rand() {
     seed = (seed * 16807) % 2147483647
@@ -181,7 +189,7 @@ export function createWorld(renderer, index, route, settings) {
             .addScaledVector(f.dir, 0.91)
             .addScaledVector(f.right, -side * 0.55),
           0.15,
-          0x50fffe,
+          lagoon ? 0xffdc3f : 0x50fffe,
           true,
         )
       }
@@ -210,14 +218,53 @@ export function createWorld(renderer, index, route, settings) {
         0.24,
         basis(f),
       )
+      if (lagoon) {
+        for (const side of [-1, 1]) {
+          put(
+            'box',
+            0xa73517,
+            offset(f, side * 0.83, -0.126),
+            0.38,
+            0.17,
+            0.31,
+            basis(f),
+          )
+          put(
+            'bar',
+            0xfee0a7,
+            offset(f, side * 0.72, -0.027),
+            0.086,
+            0.052,
+            0.086,
+            basis(f),
+          )
+        }
+      }
       put('box', color, offset(f, 0, -0.35), 0.44, 0.34, 0.25, basis(f))
     }
     if (f.boost > 0.1 && i % 16 === 0) {
       for (const side of [-1, 1]) {
         const base = offset(f, side * 3, -0.4)
         const end = offset(f, side * 3.5, 4)
-        bar(base, end, 0.29, 0x45fffe, true)
-        bar(end, offset(f, side * 2.3, 5), 0.29, 0xfff987, true)
+        if (lagoon) {
+          bar(offset(f, side * 2.98, -1), base, 0.48, 0x404654)
+          bar(offset(f, 0, -0.5), base, 0.2, 0xcb521b)
+          bar(base, end, 0.38, 0x153c4b)
+          bar(
+            base.clone().addScaledVector(f.dir, -0.15),
+            end.clone().addScaledVector(f.dir, -0.15),
+            0.16,
+            0xffd42e,
+            true,
+          )
+        } else bar(base, end, 0.29, 0x45fffe, true)
+        bar(
+          end,
+          offset(f, side * 2.3, 5),
+          0.29,
+          lagoon ? 0xff811e : 0xfff987,
+          true,
+        )
       }
     }
     if (i % 24 === 0 && f.up.y > 0.55 && f.p.y > 2) {
@@ -315,82 +362,96 @@ export function createWorld(renderer, index, route, settings) {
     put('mesa', 0xfb8b46, V(x, h * 0.9, z), w * 0.84, h * 0.18, w * 0.84)
     put('mesa', 0xe26231, V(x, h * 0.67, z), w * 0.92, h * 0.07, w * 0.92)
   }
-  for (let k = 0; k < 110; k++) {
-    const a = (tau * k) / 110,
-      r = 320 + rand() * 150
-    const x = r * Math.cos(a),
-      z = r * Math.sin(a)
-    if (desert) mesa(x, z, 45 + rand() * 110, 60 + rand() * 126)
-    else if (night) tower(x, z, 19 + rand() * 35, 50 + rand() * 169)
-    else
-      put(
-        'rock',
-        pick([0x4478a3, 0x3f979b, 0x6caeb5]),
-        V(x, 0, z),
-        150,
-        60 + rand() * 175,
-        146,
-      )
-  }
-  for (let k = 0; k < 92; k++) {
-    const x = rand() * 520 - 260,
-      z = rand() * 450 - 225,
-      r = 11 + rand() * 28
-    if (Math.hypot(x, z) < 32 || !clear(x, z, r + 3, 1.6)) continue
-    if (index === 3 && x < -70 && z < 0) continue
-    if (
-      index === 4 &&
-      (Math.hypot(x + 118, z + 203) < 80 ||
-        Math.hypot(x - 104, z - 59) < 55 ||
-        (x < -96 && x > -187 && z < 100))
-    )
-      continue
-    if (index === 6 && x < -115 && z < 65) continue
-    put(
-      'bar',
-      night ? 0x252566 : desert ? 0xe07e43 : 0xffdd90,
-      V(x, 0, z),
-      r * 2,
-      1.6,
-      r * 2,
-    )
-    put(
-      'bar',
-      night ? 0x122255 : desert ? 0xb56439 : 0x6fc956,
-      V(x, 0.7, z),
-      r * 1.75,
-      1.2,
-      r * 1.75,
-    )
-    const h = 10 + rand() * (night ? 100 : 60)
-    if (clear(x, z, r * 0.67, h)) {
-      if (index === 3 || index === 5 || index === 6) {
+  if (!lagoon) {
+    for (let k = 0; k < 110; k++) {
+      const a = (tau * k) / 110,
+        r = 320 + rand() * 150
+      const x = r * Math.cos(a),
+        z = r * Math.sin(a)
+      if (desert) mesa(x, z, 45 + rand() * 110, 60 + rand() * 126)
+      else if (night) tower(x, z, 19 + rand() * 35, 50 + rand() * 169)
+      else
         put(
           'rock',
-          index === 6 ? 0x9138bc : 0x2ca575,
-          V(x, 1, z),
-          r * 0.95,
-          r * 0.4,
-          r * 0.96,
+          pick([0x4478a3, 0x3f979b, 0x6caeb5]),
+          V(x, 0, z),
+          150,
+          60 + rand() * 175,
+          146,
         )
-      } else if (night) tower(x, z, r * 0.78, h)
-      else if (desert) mesa(x, z, r * 1.19, h)
-      else if (k % 3 === 0) tower(x, z, r * 0.55, h * 0.58)
-      else {
-        put('bar', 0xfff6cc, V(x, 3, z), 9, 6, 9)
-        put('cone', pick(candy), V(x, 8, z), 12, 6, 12)
-        put('bar', 0xffffff, V(x, 12, z), 0.18, 4, 0.18)
-        put('box', 0xff4134, V(x + 1.1, 13, z), 2.2, 1.3, 0.08)
+    }
+    for (let k = 0; k < 92; k++) {
+      const x = rand() * 520 - 260,
+        z = rand() * 450 - 225,
+        r = 11 + rand() * 28
+      if (Math.hypot(x, z) < 32 || !clear(x, z, r + 3, 1.6)) continue
+      if (index === 3 && x < -70 && z < 0) continue
+      if (
+        index === 4 &&
+        (Math.hypot(x + 118, z + 203) < 80 ||
+          Math.hypot(x - 104, z - 59) < 55 ||
+          (x < -96 && x > -187 && z < 100))
+      )
+        continue
+      if (index === 6 && x < -115 && z < 65) continue
+      put(
+        'bar',
+        night ? 0x252566 : desert ? 0xe07e43 : 0xffdd90,
+        V(x, 0, z),
+        r * 2,
+        1.6,
+        r * 2,
+      )
+      put(
+        'bar',
+        night ? 0x122255 : desert ? 0xb56439 : 0x6fc956,
+        V(x, 0.7, z),
+        r * 1.75,
+        1.2,
+        r * 1.75,
+      )
+      const h = 10 + rand() * (night ? 100 : 60)
+      if (clear(x, z, r * 0.67, h)) {
+        if (index === 3 || index === 5 || index === 6) {
+          put(
+            'rock',
+            index === 6 ? 0x9138bc : 0x2ca575,
+            V(x, 1, z),
+            r * 0.95,
+            r * 0.4,
+            r * 0.96,
+          )
+        } else if (night) tower(x, z, r * 0.78, h)
+        else if (desert) mesa(x, z, r * 1.19, h)
+        else if (k % 3 === 0) tower(x, z, r * 0.55, h * 0.58)
+        else {
+          put('bar', 0xfff6cc, V(x, 3, z), 9, 6, 9)
+          put('cone', pick(candy), V(x, 8, z), 12, 6, 12)
+          put('bar', 0xffffff, V(x, 12, z), 0.18, 4, 0.18)
+          put('box', 0xff4134, V(x + 1.1, 13, z), 2.2, 1.3, 0.08)
+        }
+      }
+      for (let j = 0; j < 9 && !night; j++) {
+        const a = rand() * tau,
+          px = x + r * 0.72 * Math.cos(a),
+          pz = z + r * 0.72 * Math.sin(a)
+        if (clear(px, pz, 3, 11)) tree(px, pz, 4 + rand() * 7)
       }
     }
-    for (let j = 0; j < 9 && !night; j++) {
-      const a = rand() * tau,
-        px = x + r * 0.72 * Math.cos(a),
-        pz = z + r * 0.72 * Math.sin(a)
-      if (clear(px, pz, 3, 11)) tree(px, pz, 4 + rand() * 7)
-    }
+    decorate(index, { V, put, bar, clear, rand, pick, frames })
   }
-  decorate(index, { V, put, bar, clear, rand, pick, frames })
+  const habitat = lagoon?.({
+    scene,
+    clock,
+    noise,
+    rand,
+    pick,
+    clear,
+    renderer,
+    sun,
+    frames,
+  })
+  if (lagoon) camera.layers.enable(1)
   if ([0, 2, 6].includes(index)) {
     const wx = 0
     let wz = -20
@@ -435,6 +496,10 @@ export function createWorld(renderer, index, route, settings) {
       batch.setColorAt(i, c)
     })
     batch.computeBoundingSphere()
+    if (lagoon) {
+      batch.layers.set(1)
+      batch.receiveShadow = true
+    }
     scene.add(batch)
   }
   const car = new T.Group()
@@ -461,6 +526,7 @@ export function createWorld(renderer, index, route, settings) {
     }
   }
   car.add(shell)
+  if (lagoon) car.traverse((o) => o.layers.set(1))
   scene.add(car)
   const droplets = new T.BufferGeometry()
   const coords = new T.BufferAttribute(new Float32Array(840), 3)
@@ -484,6 +550,7 @@ export function createWorld(renderer, index, route, settings) {
     )
   }
   mist.frustumCulled = false
+  if (lagoon) mist.layers.set(1)
   car.add(mist)
   const seeds = Array.from({ length: coords.count }, () => [
     rand(),
@@ -538,6 +605,7 @@ export function createWorld(renderer, index, route, settings) {
       (settings.steady ? 0 : speed * 0.32 + boost * 6 + lift * 4)
     camera.updateProjectionMatrix()
     clock.value = t
+    habitat?.update(t)
     renderer.render(scene, camera)
     return { speed, height: a.p.y, boost, spray, lift, action: a.action }
   }
@@ -547,6 +615,7 @@ export function createWorld(renderer, index, route, settings) {
       camera.aspect = innerWidth / innerHeight
     },
     dispose() {
+      habitat?.dispose()
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
         o.geometry?.dispose()

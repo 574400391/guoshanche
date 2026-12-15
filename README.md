@@ -15,6 +15,22 @@
 
 用速度、视野、镜头起伏、风声和水花模拟加速与失重。设置中的「减弱镜头倾斜」可减小侧倾与视野变化，垂直回环和滚转仍会随轨道翻转。晴空海湾不含倒挂动作。
 
+## 恐龙乐园画质对比
+
+[精细版](https://574400391.github.io/guoshanche/?park=dino&quality=high) · [流畅版](https://574400391.github.io/guoshanche/?park=dino&quality=low)
+
+两版使用同一条轨道和速度曲线。选中恐龙乐园后，在「开始乘坐」下方切换画质。乘坐画面会显示当前模式和每秒帧数。精细版按需加载约 161 KB 的 GLB，下载或解码失败时本次乘坐自动使用流畅版。流畅版和其他乐园都不需要加载该模型。
+
+[Blender 模型源文件](art/Lagoon.blend)包含长颈龙、剑龙、翼龙、棕榈和凤梨科植物。场景布局、水面、动画和地形见 [src/lagoon.js](src/lagoon.js)。生成脚本会输出到 tmp 目录，避免覆盖手工修改的美术源文件。在项目根目录执行下列命令可重新生成运行时资源，需使用 Blender 5.2 并将 blender 加入 PATH。
+
+```sh
+blender --background --factory-startup --python art/dinosaur.py
+npx --yes @gltf-transform/cli@4.5.1 meshopt tmp/lagoon-raw.glb public/lagoon.glb --level medium
+npm run build
+```
+
+运行本地预览后，在另一个终端执行 `node tests/lagoon.mjs` 可用 Chrome 对比 1920×1080 下前 20 秒的画面，检查切换画质和模型加载失败时的处理。该测试使用浏览器帧回调间隔估算帧率，受显卡、刷新率和系统负载影响。
+
 ## 玩法
 
 - 手机左右滑动浏览路线。点击缩略图或用左右方向键切换场景。选择「开始乘坐」，车辆沿闭合轨道自动前进。
